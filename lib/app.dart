@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app_state.dart';
+import 'book.dart';
 import 'screens/home_screen.dart';
 import 'theme.dart';
 
 class NoorApp extends StatelessWidget {
-  const NoorApp({super.key, required this.state});
+  const NoorApp({super.key, required this.state, required this.book});
 
   final AppState state;
+  final Book book;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +35,7 @@ class NoorApp extends StatelessWidget {
             child: child!,
           );
         },
-        home: HomeScreen(state: state),
+        home: HomeScreen(state: state, book: book),
       ),
     );
   }

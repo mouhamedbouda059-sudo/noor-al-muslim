@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
 import 'app_state.dart';
+import 'book.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -13,5 +14,6 @@ Future<void> main() async {
     // يعمل التطبيق دون حفظ إذا تعذر الوصول إلى التخزين.
     debugPrint('تعذر فتح التخزين المحلي: $e');
   }
-  runApp(NoorApp(state: AppState(prefs)));
+  final book = await Book.load();
+  runApp(NoorApp(state: AppState(prefs), book: book));
 }

@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// حالة التطبيق: الإعدادات والسبحة، مع حفظها محليًا.
+import 'book.dart';
+
+/// حالة التطبيق: الإعدادات والسبحة والأذكار والمفضلة، مع حفظها محليًا.
 class AppState extends ChangeNotifier {
-  AppState(this._prefs) {
+  AppState(this._prefs, {DateTime Function()? now})
+      : _now = now ?? DateTime.now {
+    favorites = {...?_prefs?.getStringList('favorites')};
     final mode = _prefs?.getString(_themeKey);
     themeMode = ThemeMode.values.firstWhere(
       (m) => m.name == mode,
@@ -31,6 +35,12 @@ class AppState extends ChangeNotifier {
 
   final SharedPreferences? _prefs;
   final Map<int, int> _counts = {};
+  final DateTime Function() _now;
+  final Map<String, int> _done = {};
+  final Map<int, int> _positions = {};
+  final Map<int, String> _dates = {};
+
+  late final Set<String> favorites;
 
   late ThemeMode themeMode;
   late double fontScale;
@@ -67,6 +77,56 @@ class AppState extends ChangeNotifier {
   void _setCount(int value) {
     _counts[selectedDhikr] = value;
     _prefs?.setInt('tasbih_count_$selectedDhikr', value);
+    notifyListeners();
+  }
+
+  /// يبدأ تقدم الباب من جديد في كل يوم.
+  void startChapter(Chapter chapter) {
+    final today = _now().toIso8601String().substring(0, 10);
+    final key = 'date_${chapter.index}';
+    final last = _dates[chapter.index] ?? _prefs?.getString(key);
+    if (last != null && last != today) _clear(chapter);
+    _dates[chapter.index] = today;
+    _prefs?.setString(key, today);
+  }
+
+  void resetChapter(Chapter chapter) {
+    _clear(chapter);
+    notifyListeners();
+  }
+
+  void _clear(Chapter chapter) {
+    for (final dhikr in chapter.items) {
+      _done[dhikr.id] = 0;
+      _prefs?.remove('done_${dhikr.id}');
+    }
+    _positions[chapter.index] = 0;
+    _prefs?.remove('position_${chapter.index}');
+  }
+
+  int doneFor(String id) => _done[id] ?? _prefs?.getInt('done_$id') ?? 0;
+
+  void countDhikr(Dhikr dhikr) {
+    final value = doneFor(dhikr.id);
+    if (value >= dhikr.count) return;
+    _done[dhikr.id] = value + 1;
+    _prefs?.setInt('done_${dhikr.id}', value + 1);
+    notifyListeners();
+  }
+
+  int positionFor(int chapter) =>
+      _positions[chapter] ?? _prefs?.getInt('position_$chapter') ?? 0;
+
+  void savePosition(int chapter, int index) {
+    _positions[chapter] = index;
+    _prefs?.setInt('position_$chapter', index);
+  }
+
+  bool isFavorite(String id) => favorites.contains(id);
+
+  void toggleFavorite(String id) {
+    if (!favorites.remove(id)) favorites.add(id);
+    _prefs?.setStringList('favorites', favorites.toList());
     notifyListeners();
   }
 }

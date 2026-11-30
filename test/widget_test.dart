@@ -1,17 +1,31 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:noor_al_muslim/app.dart';
 import 'package:noor_al_muslim/app_state.dart';
+import 'package:noor_al_muslim/book.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<AppState> makeState() async =>
     AppState(await SharedPreferences.getInstance());
 
+final book = Book.parse(File('assets/hisn.json').readAsStringSync());
+
+Future<void> openSection(WidgetTester tester, String title) async {
+  await tester.scrollUntilVisible(find.text(title), 200,
+      scrollable: find.byType(Scrollable).first);
+  await tester.ensureVisible(find.text(title));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(title));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testWidgets('الواجهة من اليمين إلى اليسار', (tester) async {
-    await tester.pumpWidget(NoorApp(state: await makeState()));
+    await tester.pumpWidget(NoorApp(state: await makeState(), book: book));
     await tester.pumpAndSettle();
     final context = tester.element(find.text('نور المسلم'));
     expect(Directionality.of(context), TextDirection.rtl);
@@ -19,10 +33,9 @@ void main() {
 
   testWidgets('التنقل إلى السبحة والعد والتصفير', (tester) async {
     final state = await makeState();
-    await tester.pumpWidget(NoorApp(state: state));
+    await tester.pumpWidget(NoorApp(state: state, book: book));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('السبحة الإلكترونية'));
-    await tester.pumpAndSettle();
+    await openSection(tester, 'السبحة الإلكترونية');
 
     await tester.tap(find.byKey(const Key('tasbih_button')));
     await tester.tap(find.byKey(const Key('tasbih_button')));
@@ -55,13 +68,87 @@ void main() {
 
   testWidgets('تفعيل الوضع الليلي من الإعدادات', (tester) async {
     final state = await makeState();
-    await tester.pumpWidget(NoorApp(state: state));
+    await tester.pumpWidget(NoorApp(state: state, book: book));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('الإعدادات'));
-    await tester.pumpAndSettle();
+    await openSection(tester, 'الإعدادات');
     await tester.tap(find.text('ليلي'));
     await tester.pumpAndSettle();
     final context = tester.element(find.text('المظهر'));
     expect(Theme.of(context).brightness, Brightness.dark);
+  });
+
+  test('ملف الأذكار كامل وأبوابه صحيحة', () {
+    expect(book.chapters.length, 133);
+    String title(int i) => normalizeArabic(book.chapters[i].title);
+    expect(title(Book.waking), contains('الاستيقاظ'));
+    expect(title(Book.afterPrayer), contains('بعد السلام'));
+    expect(title(Book.morning), contains('الصباح'));
+    expect(title(Book.evening), contains('المساء'));
+    expect(title(Book.sleep), contains('النوم'));
+    for (final d in book.chapters.expand((c) => c.items)) {
+      expect(d.text, isNotEmpty, reason: d.id);
+      expect(d.reference, isNotEmpty, reason: d.id);
+      expect(d.count, greaterThan(0), reason: d.id);
+    }
+  });
+
+  test('حفظ التقدم والمفضلة، والتقدم يبدأ من جديد في اليوم التالي', () async {
+    final prefs = await SharedPreferences.getInstance();
+    var today = DateTime(2026, 1, 1);
+    final chapter = book.chapters[Book.morning];
+    final dhikr = chapter.items.first;
+
+    final first = AppState(prefs, now: () => today);
+    first.startChapter(chapter);
+    for (var i = 0; i < dhikr.count + 2; i++) {
+      first.countDhikr(dhikr);
+    }
+    first.savePosition(chapter.index, 3);
+    first.toggleFavorite(dhikr.id);
+
+    final second = AppState(prefs, now: () => today);
+    second.startChapter(chapter);
+    expect(second.doneFor(dhikr.id), dhikr.count);
+    expect(second.positionFor(chapter.index), 3);
+    expect(second.isFavorite(dhikr.id), isTrue);
+
+    today = DateTime(2026, 1, 2);
+    second.startChapter(chapter);
+    expect(second.doneFor(dhikr.id), 0);
+    expect(second.positionFor(chapter.index), 0);
+    expect(second.isFavorite(dhikr.id), isTrue);
+  });
+
+  testWidgets('قارئ الأذكار: العداد والتالي والمفضلة', (tester) async {
+    final state = await makeState();
+    await tester.pumpWidget(NoorApp(state: state, book: book));
+    await tester.pumpAndSettle();
+    await openSection(tester, 'أذكار الصباح');
+    final chapter = book.chapters[Book.morning];
+
+    await tester.tap(find.byKey(const Key('count_button')));
+    await tester.pump();
+    expect(state.doneFor(chapter.items[0].id), 1);
+
+    await tester.tap(find.byTooltip('إضافة إلى المفضلة'));
+    await tester.pump();
+    expect(state.isFavorite(chapter.items[0].id), isTrue);
+
+    await tester.tap(find.text('التالي'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 من ${chapter.items.length}'), findsOneWidget);
+    expect(state.positionFor(chapter.index), 1);
+  });
+
+  testWidgets('البحث في الأدعية دون تشكيل', (tester) async {
+    await tester.pumpWidget(NoorApp(state: await makeState(), book: book));
+    await tester.pumpAndSettle();
+    await openSection(tester, 'الأدعية النبوية');
+    await tester.enterText(find.byType(TextField), 'السفر');
+    await tester.pumpAndSettle();
+    expect(find.byType(ListTile), findsWidgets);
+    await tester.enterText(find.byType(TextField), 'زززز');
+    await tester.pumpAndSettle();
+    expect(find.text('لا توجد نتائج'), findsOneWidget);
   });
 }
