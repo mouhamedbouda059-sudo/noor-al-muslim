@@ -3,14 +3,17 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app_state.dart';
 import 'book.dart';
+import 'quran.dart';
 import 'screens/home_screen.dart';
 import 'theme.dart';
 
 class NoorApp extends StatelessWidget {
-  const NoorApp({super.key, required this.state, required this.book});
+  const NoorApp({super.key, required this.state, required this.book,
+      required this.quran});
 
   final AppState state;
   final Book book;
+  final Quran quran;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +38,7 @@ class NoorApp extends StatelessWidget {
             child: child!,
           );
         },
-        home: HomeScreen(state: state, book: book),
+        home: HomeScreen(state: state, book: book, quran: quran),
       ),
     );
   }

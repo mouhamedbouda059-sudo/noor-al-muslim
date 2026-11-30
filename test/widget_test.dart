@@ -5,12 +5,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:noor_al_muslim/app.dart';
 import 'package:noor_al_muslim/app_state.dart';
 import 'package:noor_al_muslim/book.dart';
+import 'package:noor_al_muslim/quran.dart';
+import 'package:noor_al_muslim/screens/prayer_screen.dart';
+import 'package:noor_al_muslim/stories.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<AppState> makeState() async =>
     AppState(await SharedPreferences.getInstance());
 
 final book = Book.parse(File('assets/hisn.json').readAsStringSync());
+
+final quran = Quran.parse(File('assets/quran.json').readAsStringSync());
 
 Future<void> openSection(WidgetTester tester, String title) async {
   await tester.scrollUntilVisible(find.text(title), 200,
@@ -25,7 +30,7 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testWidgets('الواجهة من اليمين إلى اليسار', (tester) async {
-    await tester.pumpWidget(NoorApp(state: await makeState(), book: book));
+    await tester.pumpWidget(NoorApp(state: await makeState(), book: book, quran: quran));
     await tester.pumpAndSettle();
     final context = tester.element(find.text('نور المسلم'));
     expect(Directionality.of(context), TextDirection.rtl);
@@ -33,7 +38,7 @@ void main() {
 
   testWidgets('التنقل إلى السبحة والعد والتصفير', (tester) async {
     final state = await makeState();
-    await tester.pumpWidget(NoorApp(state: state, book: book));
+    await tester.pumpWidget(NoorApp(state: state, book: book, quran: quran));
     await tester.pumpAndSettle();
     await openSection(tester, 'السبحة الإلكترونية');
 
@@ -68,7 +73,7 @@ void main() {
 
   testWidgets('تفعيل الوضع الليلي من الإعدادات', (tester) async {
     final state = await makeState();
-    await tester.pumpWidget(NoorApp(state: state, book: book));
+    await tester.pumpWidget(NoorApp(state: state, book: book, quran: quran));
     await tester.pumpAndSettle();
     await openSection(tester, 'الإعدادات');
     await tester.tap(find.text('ليلي'));
@@ -121,7 +126,7 @@ void main() {
 
   testWidgets('قارئ الأذكار: العداد والتالي والمفضلة', (tester) async {
     final state = await makeState();
-    await tester.pumpWidget(NoorApp(state: state, book: book));
+    await tester.pumpWidget(NoorApp(state: state, book: book, quran: quran));
     await tester.pumpAndSettle();
     await openSection(tester, 'أذكار الصباح');
     final chapter = book.chapters[Book.morning];
@@ -141,7 +146,7 @@ void main() {
   });
 
   testWidgets('البحث في الأدعية دون تشكيل', (tester) async {
-    await tester.pumpWidget(NoorApp(state: await makeState(), book: book));
+    await tester.pumpWidget(NoorApp(state: await makeState(), book: book, quran: quran));
     await tester.pumpAndSettle();
     await openSection(tester, 'الأدعية النبوية');
     await tester.enterText(find.byType(TextField), 'السفر');
@@ -150,5 +155,41 @@ void main() {
     await tester.enterText(find.byType(TextField), 'زززز');
     await tester.pumpAndSettle();
     expect(find.text('لا توجد نتائج'), findsOneWidget);
+  });
+
+  test('المصحف كامل ومقاطع القصص داخل السور', () {
+    expect(quran.surahs.length, 114);
+    expect(quran.surahs.fold<int>(0, (n, s) => n + s.verses.length), 6236);
+    for (final p in stories.expand((s) => s.chapters)) {
+      expect(p.from, inInclusiveRange(1, p.to), reason: p.title);
+      expect(p.to, lessThanOrEqualTo(quran.surahs[p.surah - 1].verses.length),
+          reason: p.title);
+    }
+  });
+
+  testWidgets('البحث عن سورة وفتحها وحفظ الموضع', (tester) async {
+    final state = await makeState();
+    await tester.pumpWidget(NoorApp(state: state, book: book, quran: quran));
+    await tester.pumpAndSettle();
+    await openSection(tester, 'القرآن الكريم');
+    await tester.enterText(find.byType(TextField), '112');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('عدد الآيات: 4'));
+    await tester.pumpAndSettle();
+    expect(state.lastSurah, 112);
+    expect(state.readingVerse('surah_112'), 1);
+  });
+
+  test('مواقيت نواكشوط مرتبة وتتغير مع المذهب', () {
+    final date = DateTime(2026, 1, 15);
+    final times = prayerTimes(18.0858, -15.9785, date, 'mwl', false);
+    expect(times.length, 5);
+    for (var i = 1; i < times.length; i++) {
+      expect(times[i].$2.isAfter(times[i - 1].$2), isTrue);
+    }
+    // الظهر في نواكشوط قرابة 13:00 بتوقيت غرينتش.
+    expect(times[1].$2.toUtc().hour, inInclusiveRange(12, 13));
+    final hanafi = prayerTimes(18.0858, -15.9785, date, 'mwl', true);
+    expect(hanafi[2].$2.isAfter(times[2].$2), isTrue);
   });
 }

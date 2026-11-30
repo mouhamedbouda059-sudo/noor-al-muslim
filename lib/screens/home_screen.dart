@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../book.dart';
+import '../quran.dart';
 import '../theme.dart';
 import 'lists.dart';
+import 'prayer_screen.dart';
+import 'quran_screens.dart';
 import 'reader_screen.dart';
 import 'settings_screen.dart';
 import 'tasbih_screen.dart';
@@ -15,7 +18,7 @@ class Section {
   final IconData icon;
 
   /// فارغ يعني أن القسم لم يُبنَ بعد.
-  final Widget Function(AppState state, Book book)? builder;
+  final Widget Function(AppState state, Book book, Quran quran)? builder;
 }
 
 Widget _reader(AppState state, Book book, int index) => book.chapters.isEmpty
@@ -24,13 +27,13 @@ Widget _reader(AppState state, Book book, int index) => book.chapters.isEmpty
 
 final sections = <Section>[
   Section('أذكار الصباح', Icons.wb_sunny,
-      (s, b) => _reader(s, b, Book.morning)),
+      (s, b, q) => _reader(s, b, Book.morning)),
   Section('أذكار المساء', Icons.nights_stay,
-      (s, b) => _reader(s, b, Book.evening)),
+      (s, b, q) => _reader(s, b, Book.evening)),
   Section(
       'أذكار النوم والاستيقاظ',
       Icons.bedtime,
-      (s, b) => ChaptersScreen(
+      (s, b, q) => ChaptersScreen(
             state: s,
             title: 'أذكار النوم والاستيقاظ',
             chapters: [
@@ -41,11 +44,11 @@ final sections = <Section>[
             ],
           )),
   Section('أذكار بعد الصلاة', Icons.mosque,
-      (s, b) => _reader(s, b, Book.afterPrayer)),
+      (s, b, q) => _reader(s, b, Book.afterPrayer)),
   Section(
       'الأدعية النبوية',
       Icons.volunteer_activism,
-      (s, b) => ChaptersScreen(
+      (s, b, q) => ChaptersScreen(
             state: s,
             title: 'الأدعية النبوية',
             searchable: true,
@@ -54,15 +57,18 @@ final sections = <Section>[
                 if (!Book.mainChapters.contains(c.index)) c,
             ],
           )),
-  const Section('القرآن الكريم', Icons.menu_book),
-  const Section('قصص الأنبياء', Icons.auto_stories),
+  Section('القرآن الكريم', Icons.menu_book,
+      (s, b, q) => QuranScreen(state: s, quran: q)),
+  Section('قصص الأنبياء', Icons.auto_stories,
+      (s, b, q) => StoriesScreen(state: s, quran: q)),
   const Section('قصص الصحابة', Icons.groups),
   Section('السبحة الإلكترونية', Icons.touch_app,
-      (s, b) => TasbihScreen(state: s)),
-  const Section('مواقيت الصلاة', Icons.access_time),
+      (s, b, q) => TasbihScreen(state: s)),
+  Section('مواقيت الصلاة', Icons.access_time,
+      (s, b, q) => PrayerScreen(state: s)),
   Section('المفضلة', Icons.favorite,
-      (s, b) => FavoritesScreen(state: s, book: b)),
-  Section('الإعدادات', Icons.settings, (s, b) => SettingsScreen(state: s)),
+      (s, b, q) => FavoritesScreen(state: s, book: b, quran: q)),
+  Section('الإعدادات', Icons.settings, (s, b, q) => SettingsScreen(state: s)),
 ];
 
 class _LoadError extends StatelessWidget {
@@ -76,10 +82,12 @@ class _LoadError extends StatelessWidget {
 }
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.state, required this.book});
+  const HomeScreen({super.key, required this.state, required this.book,
+      required this.quran});
 
   final AppState state;
   final Book book;
+  final Quran quran;
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +104,7 @@ class HomeScreen extends StatelessWidget {
             mainAxisSpacing: 12,
           ),
           itemCount: sections.length,
-          itemBuilder: (context, i) => _SectionCard(sections[i], state, book),
+          itemBuilder: (context, i) => _SectionCard(sections[i], state, book, quran),
         ),
       ),
     );
@@ -104,11 +112,12 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _SectionCard extends StatelessWidget {
-  const _SectionCard(this.section, this.state, this.book);
+  const _SectionCard(this.section, this.state, this.book, this.quran);
 
   final Section section;
   final AppState state;
   final Book book;
+  final Quran quran;
 
   @override
   Widget build(BuildContext context) {
@@ -126,7 +135,7 @@ class _SectionCard extends StatelessWidget {
             return;
           }
           Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => section.builder!(state, book),
+            builder: (_) => section.builder!(state, book, quran),
           ));
         },
         child: Opacity(

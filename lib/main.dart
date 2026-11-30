@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'app_state.dart';
 import 'book.dart';
+import 'quran.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -15,5 +16,6 @@ Future<void> main() async {
     debugPrint('تعذر فتح التخزين المحلي: $e');
   }
   final book = await Book.load();
-  runApp(NoorApp(state: AppState(prefs), book: book));
+  final quran = await Quran.load();
+  runApp(NoorApp(state: AppState(prefs), book: book, quran: quran));
 }

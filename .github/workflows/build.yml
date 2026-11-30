@@ -22,7 +22,7 @@ jobs:
       - name: Generate Android project
         run: |
           flutter create --platforms=android --org com.ruyatech --project-name noor_al_muslim .
-          sed -i 's/android:label="[^"]*"/android:label="نور المسلم"/' android/app/src/main/AndroidManifest.xml
+          python3 tool/android_manifest.py
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test

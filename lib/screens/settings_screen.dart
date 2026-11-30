@@ -48,6 +48,16 @@ class SettingsScreen extends StatelessWidget {
                 onChanged: state.setFontScale,
               ),
               const Text('هذا مثال على حجم الخط المختار.'),
+              const Divider(height: 40),
+              Text('المصادر', style: titles),
+              const SizedBox(height: 8),
+              const Text(
+                'القرآن: مشروع تنزيل (tanzil.net)، حقوق النشر © 2007-2021، '
+                'رخصة CC BY 3.0، منقول دون تعديل.\n'
+                'الأذكار: حصن المسلم، من ملف asellam/HisnElMuslim.\n'
+                'خط الآيات: Amiri Quran، رخصة OFL.\n'
+                'التلاوة: مشاري العفاسي عبر Islamic Network.',
+              ),
             ],
           ),
         ),

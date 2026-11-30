@@ -129,4 +129,66 @@ class AppState extends ChangeNotifier {
     _prefs?.setStringList('favorites', favorites.toList());
     notifyListeners();
   }
+
+  // موضع القراءة في القرآن والقصص.
+  final Map<String, int> _reading = {};
+  int? _lastSurah;
+
+  int? readingVerse(String key) =>
+      _reading[key] ?? _prefs?.getInt('reading_$key');
+
+  /// لا ينبه المستمعين لأنه يُستدعى أثناء التمرير.
+  void saveReading(String key, int verse) {
+    if (_reading[key] == verse) return;
+    _reading[key] = verse;
+    _prefs?.setInt('reading_$key', verse);
+  }
+
+  int? get lastSurah => _lastSurah ?? _prefs?.getInt('last_surah');
+
+  void saveLastSurah(int number) {
+    _lastSurah = number;
+    _prefs?.setInt('last_surah', number);
+    notifyListeners();
+  }
+
+  // مواقيت الصلاة.
+  late String city = _prefs?.getString('city') ?? 'نواكشوط';
+  late String method = _prefs?.getString('method') ?? 'mwl';
+  late bool hanafi = _prefs?.getBool('hanafi') ?? false;
+  late (double, double)? location = _savedLocation();
+
+  (double, double)? _savedLocation() {
+    final lat = _prefs?.getDouble('latitude');
+    final lng = _prefs?.getDouble('longitude');
+    return lat == null || lng == null ? null : (lat, lng);
+  }
+
+  void setCity(String value) {
+    city = value;
+    location = null;
+    _prefs?.setString('city', value);
+    _prefs?.remove('latitude');
+    _prefs?.remove('longitude');
+    notifyListeners();
+  }
+
+  void setLocation(double latitude, double longitude) {
+    location = (latitude, longitude);
+    _prefs?.setDouble('latitude', latitude);
+    _prefs?.setDouble('longitude', longitude);
+    notifyListeners();
+  }
+
+  void setMethod(String value) {
+    method = value;
+    _prefs?.setString('method', value);
+    notifyListeners();
+  }
+
+  void setHanafi(bool value) {
+    hanafi = value;
+    _prefs?.setBool('hanafi', value);
+    notifyListeners();
+  }
 }

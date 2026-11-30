@@ -1,17 +1,21 @@
 name: noor_al_muslim
 description: تطبيق نور المسلم الإسلامي
 publish_to: none
-version: 0.2.0+2
+version: 0.3.0+3
 
 environment:
   sdk: ">=3.6.0 <4.0.0"
   flutter: ">=3.27.0"
 
 dependencies:
+  adhan: ^2.0.0
+  audioplayers: ^6.0.0
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  geolocator: ">=13.0.0 <15.0.0"
+  scrollable_positioned_list: ^0.3.8
   shared_preferences: ^2.3.0
   share_plus: ">=11.0.0 <13.0.0"
 
@@ -25,3 +29,9 @@ flutter:
   assets:
     - assets/hisn.json
     - assets/hisn_LICENSE.md
+    - assets/quran.json
+    - assets/fonts/OFL.txt
+  fonts:
+    - family: AmiriQuran
+      fonts:
+        - asset: assets/fonts/AmiriQuran-Regular.ttf

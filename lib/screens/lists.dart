@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../book.dart';
+import '../quran.dart';
+import 'quran_screens.dart';
 import 'reader_screen.dart';
 
 void _open(BuildContext context, AppState state, Chapter chapter,
@@ -85,10 +87,15 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
 }
 
 class FavoritesScreen extends StatelessWidget {
-  const FavoritesScreen({super.key, required this.state, required this.book});
+  const FavoritesScreen(
+      {super.key,
+      required this.state,
+      required this.book,
+      required this.quran});
 
   final AppState state;
   final Book book;
+  final Quran quran;
 
   @override
   Widget build(BuildContext context) {
@@ -103,13 +110,35 @@ class FavoritesScreen extends StatelessWidget {
                 for (var i = 0; i < chapter.items.length; i++)
                   if (state.isFavorite(chapter.items[i].id)) (chapter, i),
             ];
-            if (saved.isEmpty) {
+            final verses = [
+              for (final surah in quran.surahs)
+                for (var v = 1; v <= surah.verses.length; v++)
+                  if (state.isFavorite('q:${surah.number}:$v')) (surah, v),
+            ];
+            if (saved.isEmpty && verses.isEmpty) {
               return const Center(child: Text('لم تضف شيئًا إلى المفضلة بعد'));
             }
             return ListView.builder(
               padding: const EdgeInsets.all(8),
-              itemCount: saved.length,
+              itemCount: saved.length + verses.length,
               itemBuilder: (context, i) {
+                if (i >= saved.length) {
+                  final (surah, verse) = verses[i - saved.length];
+                  return Card(
+                    child: ListTile(
+                      title: Text(surah.verses[verse - 1],
+                          maxLines: 2, overflow: TextOverflow.ellipsis),
+                      subtitle: Text('${surah.name}: $verse'),
+                      trailing: IconButton(
+                        tooltip: 'إزالة من المفضلة',
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () => state
+                            .toggleFavorite('q:${surah.number}:$verse'),
+                      ),
+                      onTap: () => openSurah(context, state, surah, verse),
+                    ),
+                  );
+                }
                 final (chapter, index) = saved[i];
                 final dhikr = chapter.items[index];
                 return Card(
