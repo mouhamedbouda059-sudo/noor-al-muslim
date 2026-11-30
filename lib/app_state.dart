@@ -191,4 +191,17 @@ class AppState extends ChangeNotifier {
     _prefs?.setBool('hanafi', value);
     notifyListeners();
   }
+
+  // مكافأة الإعلان: سبحة ذهبية ليوم واحد.
+  int? _goldUntil;
+
+  bool get goldActive =>
+      _now().millisecondsSinceEpoch <
+      (_goldUntil ?? _prefs?.getInt('gold_until') ?? 0);
+
+  void unlockGold() {
+    _goldUntil = _now().add(const Duration(hours: 24)).millisecondsSinceEpoch;
+    _prefs?.setInt('gold_until', _goldUntil!);
+    notifyListeners();
+  }
 }

@@ -59,7 +59,9 @@ class TasbihScreen extends StatelessWidget {
                   button: true,
                   label: 'اضغط للتسبيح',
                   child: Material(
-                    color: darkGreen,
+                    color: state.goldActive
+                        ? const Color(0xFF8A6A0A)
+                        : darkGreen,
                     shape: const CircleBorder(
                       side: BorderSide(color: gold, width: 6),
                     ),

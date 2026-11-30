@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'ads.dart';
 import 'app.dart';
 import 'app_state.dart';
 import 'book.dart';
@@ -18,4 +20,7 @@ Future<void> main() async {
   final book = await Book.load();
   final quran = await Quran.load();
   runApp(NoorApp(state: AppState(prefs), book: book, quran: quran));
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+    ads = AdsService()..init();
+  }
 }

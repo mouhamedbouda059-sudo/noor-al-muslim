@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../ads.dart';
 import '../app_state.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -12,6 +13,11 @@ class SettingsScreen extends StatelessWidget {
     ThemeMode.light: 'نهاري',
     ThemeMode.dark: 'ليلي',
   };
+
+  void _notify(BuildContext context, String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +54,32 @@ class SettingsScreen extends StatelessWidget {
                 onChanged: state.setFontScale,
               ),
               const Text('هذا مثال على حجم الخط المختار.'),
+              if (ads != null) ...[
+                const Divider(height: 40),
+                ListTile(
+                  leading: const Icon(Icons.card_giftcard),
+                  title: const Text('سبحة ذهبية لمدة 24 ساعة'),
+                  subtitle: Text(state.goldActive
+                      ? 'مفعلة الآن'
+                      : 'اختياري: شاهد إعلانًا لتفعيلها'),
+                  enabled: !state.goldActive,
+                  onTap: () {
+                    if (!ads!.showRewarded(state.unlockGold)) {
+                      _notify(context, 'لا يوجد إعلان جاهز، حاول لاحقًا');
+                    }
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.privacy_tip),
+                  title: const Text('خيارات خصوصية الإعلانات'),
+                  onTap: () async {
+                    final shown = await ads!.showPrivacyOptions();
+                    if (!shown && context.mounted) {
+                      _notify(context, 'لا توجد خيارات مطلوبة في منطقتك');
+                    }
+                  },
+                ),
+              ],
               const Divider(height: 40),
               Text('المصادر', style: titles),
               const SizedBox(height: 8),

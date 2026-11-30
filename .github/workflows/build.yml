@@ -10,6 +10,12 @@ permissions:
 jobs:
   android:
     runs-on: ubuntu-latest
+    env:
+      ADMOB_APP_ID: ${{ vars.ADMOB_APP_ID }}
+      ADMOB_BANNER_ID: ${{ vars.ADMOB_BANNER_ID }}
+      ADMOB_INTERSTITIAL_ID: ${{ vars.ADMOB_INTERSTITIAL_ID }}
+      ADMOB_REWARDED_ID: ${{ vars.ADMOB_REWARDED_ID }}
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -26,8 +32,41 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
-      - run: flutter build apk --release
+      - name: Build APK and AAB
+        run: |
+          defines=()
+          count=0
+          [ -n "$ADMOB_APP_ID" ] && count=$((count+1))
+          for name in ADMOB_BANNER_ID ADMOB_INTERSTITIAL_ID ADMOB_REWARDED_ID; do
+            if [ -n "${!name}" ]; then
+              defines+=("--dart-define=$name=${!name}")
+              count=$((count+1))
+            fi
+          done
+          if [ "$count" != 0 ] && [ "$count" != 4 ]; then
+            echo "Set all four AdMob variables or none." && exit 1
+          fi
+          flutter build apk --release "${defines[@]}"
+          flutter build appbundle --release "${defines[@]}"
+      - name: Sign AAB with the upload key
+        if: env.KEYSTORE_BASE64 != ''
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          aab=build/app/outputs/bundle/release/app-release.aab
+          zip -q -d "$aab" 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/MANIFEST.MF'
+          jarsigner -sigalg SHA256withRSA -digestalg SHA-256 \
+            -keystore "$RUNNER_TEMP/upload.jks" \
+            -storepass:env KEYSTORE_PASSWORD "$aab" "$KEY_ALIAS"
+          rm "$RUNNER_TEMP/upload.jks"
       - uses: actions/upload-artifact@v4
         with:
           name: noor-al-muslim-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+      - uses: actions/upload-artifact@v4
+        if: env.KEYSTORE_BASE64 != ''
+        with:
+          name: noor-al-muslim-play-aab
+          path: build/app/outputs/bundle/release/app-release.aab

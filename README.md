@@ -1,31 +1,34 @@
-# نور المسلم 
+# نور المسلم
 
-## الموجود الآن
-أذكار الصباح والمساء والنوم والاستيقاظ وبعد الصلاة، الأدعية مع البحث، المفضلة، السبحة، الإعدادات.
-تقدم الأذكار يُحفظ ويبدأ من جديد في اليوم التالي.
+تطبيق Flutter إسلامي عربي، يعمل محتواه الأساسي دون إنترنت.
 
-## مصدر الأذكار
-«حصن المسلم» للشيخ سعيد بن علي بن وهف القحطاني، من الملف
-https://github.com/asellam/HisnElMuslim (الإصدار 872764c، رخصة MIT لملف البيانات) دون تعديل.
-قبل النشر: مراجعة النصوص (ومنها الآيات) والتخريج مع طالب علم، والتحقق من حقوق استخدام الكتاب.
+## الأقسام
+| القسم | الحالة |
+|---|---|
+| أذكار الصباح والمساء والنوم والاستيقاظ وبعد الصلاة | جاهز |
+| الأدعية (مع البحث) | جاهز |
+| القرآن (بحث، حفظ الموضع، مفضلة) | جاهز، والتلاوة تحتاج إنترنت |
+| قصص الأنبياء من القرآن | جاهز: آيات فقط، لا تشمل كل الأنبياء |
+| قصص الصحابة | لم يُبنَ: ينتظر مصدرًا موثقًا |
+| مواقيت الصلاة | جاهز |
+| السبحة، المفضلة، الإعدادات | جاهز |
+| AdMob | إعلانات تجريبية على Android |
 
-## البناء من الهاتف
-1. ارفع الملفات إلى مستودع على GitHub مع الحفاظ على المجلدات، ومنها `.github`.
-2. افتح تبويب Actions وانتظر انتهاء «Test and build APK».
-3. نزّل `noor-al-muslim-apk` من أسفل صفحة التشغيل، وفك ضغطه، وثبّت الملف على هاتف Android.
+## المصادر والحقوق
+- القرآن: Tanzil Project، © 2007-2021، CC BY 3.0، يمنع تغيير النص. https://tanzil.net
+  (من نسخة محفوظة في https://github.com/risan/quran-json، الإصدار 6523a9a، مع مطابقة البصمة).
+- الأذكار: حصن المسلم، https://github.com/asellam/HisnElMuslim (872764c، رخصة MIT لملف البيانات).
+- الخط: Amiri Quran، رخصة OFL.
+- التلاوة: Islamic Network. المجاني فيها للاستخدام غير التجاري، انظر docs/PUBLISHING.md.
 
-هذه النسخة للتجربة فقط (موقعة بمفتاح التطوير) ولا تصلح للنشر على Google Play.
+## البناء
+- GitHub: كل رفع يشغل «Test and build APK»، والملف في Artifacts.
+- حاسوب:
 
-## نسخة iPhone (ويب)
-فعّل Settings ثم Pages ثم Source: GitHub Actions، وشغّل «iPhone web version».
-الرابط: https://mouhamedbouda059-sudo.github.io/noor-al-muslim/
+      flutter create --platforms=android,ios --org com.ruyatech --project-name noor_al_muslim .
+      python3 tool/android_manifest.py
+      flutter pub get && flutter test && flutter run
 
-## التشغيل على حاسوب
-    flutter create --platforms=android,ios --org com.ruyatech --project-name noor_al_muslim .
-    flutter pub get
-    flutter test
-    flutter run
-
-## لاحقًا
-الأذكار والأدعية، القرآن، القصص، المواقيت، المفضلة، AdMob، التوقيع، iOS، تعليمات النشر.
-المعرّف `com.ruyatech` مقترح، ويجب تأكيده قبل أول نشر.
+- الإعلانات: docs/ADMOB.md
+- النشر: docs/PUBLISHING.md
+- الخصوصية (مسودة): docs/PRIVACY.md

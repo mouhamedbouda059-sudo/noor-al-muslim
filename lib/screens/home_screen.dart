@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../ads.dart';
 import '../app_state.dart';
 import '../book.dart';
 import '../quran.dart';
@@ -12,10 +13,13 @@ import 'settings_screen.dart';
 import 'tasbih_screen.dart';
 
 class Section {
-  const Section(this.title, this.icon, [this.builder]);
+  const Section(this.title, this.icon, [this.builder, this.adOnExit = false]);
 
   final String title;
   final IconData icon;
+
+  /// إعلان بيني محتمل عند الخروج من القسم.
+  final bool adOnExit;
 
   /// فارغ يعني أن القسم لم يُبنَ بعد.
   final Widget Function(AppState state, Book book, Quran quran)? builder;
@@ -63,7 +67,7 @@ final sections = <Section>[
       (s, b, q) => StoriesScreen(state: s, quran: q)),
   const Section('قصص الصحابة', Icons.groups),
   Section('السبحة الإلكترونية', Icons.touch_app,
-      (s, b, q) => TasbihScreen(state: s)),
+      (s, b, q) => TasbihScreen(state: s), true),
   Section('مواقيت الصلاة', Icons.access_time,
       (s, b, q) => PrayerScreen(state: s)),
   Section('المفضلة', Icons.favorite,
@@ -93,6 +97,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('نور المسلم')),
+      bottomNavigationBar: ads == null ? null : const BannerSlot(),
       body: SafeArea(
         child: GridView.builder(
           padding: const EdgeInsets.all(16),
@@ -134,9 +139,13 @@ class _SectionCard extends StatelessWidget {
               ));
             return;
           }
-          Navigator.of(context).push(MaterialPageRoute<void>(
+          Navigator.of(context)
+              .push(MaterialPageRoute<void>(
             builder: (_) => section.builder!(state, book, quran),
-          ));
+          ))
+              .then((_) {
+            if (section.adOnExit) ads?.showInterstitialIfDue();
+          });
         },
         child: Opacity(
           opacity: ready ? 1 : 0.55,

@@ -192,4 +192,15 @@ void main() {
     final hanafi = prayerTimes(18.0858, -15.9785, date, 'mwl', true);
     expect(hanafi[2].$2.isAfter(times[2].$2), isTrue);
   });
+
+  test('مكافأة السبحة الذهبية تنتهي بعد يوم', () async {
+    final prefs = await SharedPreferences.getInstance();
+    var now = DateTime(2026, 1, 1);
+    final state = AppState(prefs, now: () => now);
+    expect(state.goldActive, isFalse);
+    state.unlockGold();
+    expect(state.goldActive, isTrue);
+    now = now.add(const Duration(hours: 25));
+    expect(state.goldActive, isFalse);
+  });
 }
