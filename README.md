@@ -5,7 +5,7 @@
 بقية الأقسام تظهر بعلامة «قريبًا».
 
 ## الحالة
-لم يُشغَّل الكود ولم يُختبر بعد. أول تشغيل لـ GitHub Actions هو أول اختبار حقيقي.
+نجح الفحص والاختبارات وبناء APK على GitHub Actions.
 
 ## البناء من الهاتف
 1. ارفع الملفات إلى مستودع على GitHub مع الحفاظ على المجلدات، ومنها `.github`.
@@ -13,6 +13,10 @@
 3. نزّل `noor-al-muslim-apk` من أسفل صفحة التشغيل، وفك ضغطه، وثبّت الملف على هاتف Android.
 
 هذه النسخة للتجربة فقط (موقعة بمفتاح التطوير) ولا تصلح للنشر على Google Play.
+
+## نسخة iPhone (ويب)
+فعّل Settings ثم Pages ثم Source: GitHub Actions، وشغّل «iPhone web version».
+الرابط: https://mouhamedbouda059-sudo.github.io/noor-al-muslim/
 
 ## التشغيل على حاسوب
     flutter create --platforms=android,ios --org com.ruyatech --project-name noor_al_muslim .

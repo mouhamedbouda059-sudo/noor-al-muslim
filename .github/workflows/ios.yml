@@ -1,0 +1,21 @@
+name: iOS build check
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter create --platforms=ios --org com.ruyatech --project-name noor_al_muslim .
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
