@@ -174,14 +174,12 @@ class _BannerSlotState extends State<BannerSlot> {
   Widget build(BuildContext context) {
     final ad = _ad;
     if (!_loaded || ad == null) return const SizedBox.shrink();
-    return SafeArea(
-      child: SizedBox(
-        height: ad.size.height.toDouble(),
-        child: Center(
-          child: SizedBox(
-            width: ad.size.width.toDouble(),
-            child: AdWidget(ad: ad),
-          ),
+    return SizedBox(
+      height: ad.size.height.toDouble(),
+      child: Center(
+        child: SizedBox(
+          width: ad.size.width.toDouble(),
+          child: AdWidget(ad: ad),
         ),
       ),
     );

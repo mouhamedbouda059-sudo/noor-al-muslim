@@ -112,72 +112,116 @@ class _VersesScreenState extends State<VersesScreen> {
           ? _Player(url: recitationUrl(widget.surah.number))
           : null,
       body: SafeArea(
-        child: ScrollablePositionedList.builder(
-          itemPositionsListener: _positions,
-          initialScrollIndex: _start,
-          padding: const EdgeInsets.all(12),
-          itemCount: _count,
-          itemBuilder: (context, i) {
-            final verse = widget.from + i;
-            final id = 'q:${widget.surah.number}:$verse';
-            return Card(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      '${widget.surah.verses[verse - 1]} ﴿$verse﴾',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontFamily: 'AmiriQuran',
-                        fontSize: 24,
-                        height: 2.3,
-                      ),
-                    ),
-                    ListenableBuilder(
-                      listenable: widget.state,
-                      builder: (context, _) => Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          IconButton(
-                            tooltip: 'نسخ',
-                            icon: const Icon(Icons.copy, size: 20),
-                            onPressed: () async {
-                              await Clipboard.setData(
-                                  ClipboardData(text: _quote(verse)));
-                              if (mounted) _notify('تم النسخ');
-                            },
-                          ),
-                          IconButton(
-                            tooltip: 'مشاركة',
-                            icon: const Icon(Icons.share, size: 20),
-                            onPressed: () => _share(_quote(verse)),
-                          ),
-                          IconButton(
-                            tooltip: widget.state.isFavorite(id)
-                                ? 'إزالة من المفضلة'
-                                : 'إضافة إلى المفضلة',
-                            icon: Icon(
-                              widget.state.isFavorite(id)
-                                  ? Icons.favorite
-                                  : Icons.favorite_border,
-                              size: 20,
-                              color: widget.state.isFavorite(id) ? gold : null,
-                            ),
-                            onPressed: () => widget.state.toggleFavorite(id),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+        child: Column(
+          children: [
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: darkGreen,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: lightGold, width: 2),
+              ),
+              child: Text(
+                widget.title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: 'Amiri',
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
                 ),
               ),
-            );
-          },
+            ),
+            const Text('اضغط على الآية للنسخ أو المشاركة أو الحفظ',
+                style: TextStyle(fontSize: 12)),
+            Expanded(
+              child: ScrollablePositionedList.builder(
+                itemPositionsListener: _positions,
+                initialScrollIndex: _start,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                itemCount: _count,
+                itemBuilder: (context, i) => _verse(widget.from + i),
+              ),
+            ),
+          ],
         ),
       ),
     );
+  }
+
+  Widget _verse(int verse) {
+    final id = 'q:${widget.surah.number}:$verse';
+    final scheme = Theme.of(context).colorScheme;
+    return ListenableBuilder(
+      listenable: widget.state,
+      builder: (context, _) => InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => _actions(verse, id),
+        child: Container(
+          decoration: BoxDecoration(
+            color: widget.state.isFavorite(id)
+                ? scheme.secondaryContainer
+                : null,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          padding: const EdgeInsets.all(8),
+          child: Text.rich(
+            TextSpan(children: [
+              TextSpan(text: widget.surah.verses[verse - 1]),
+              TextSpan(
+                text: ' ﴿$verse﴾',
+                style: TextStyle(color: scheme.onSecondaryContainer),
+              ),
+            ]),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: 'AmiriQuran',
+              fontSize: 26,
+              height: 2.3,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _actions(int verse, String id) async {
+    final favorite = widget.state.isFavorite(id);
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheet) {
+        Widget item(String value, String label, IconData icon) => ListTile(
+              leading: Icon(icon),
+              title: Text(label),
+              onTap: () => Navigator.pop(sheet, value),
+            );
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              item('copy', 'نسخ الآية', Icons.copy),
+              item('share', 'مشاركة الآية', Icons.share),
+              item(
+                'favorite',
+                favorite ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة',
+                favorite ? Icons.favorite : Icons.favorite_border,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    if (!mounted) return;
+    if (action == 'copy') {
+      await Clipboard.setData(ClipboardData(text: _quote(verse)));
+      if (mounted) _notify('تم النسخ');
+    } else if (action == 'share') {
+      await _share(_quote(verse));
+    } else if (action == 'favorite') {
+      widget.state.toggleFavorite(id);
+    }
   }
 }
 
@@ -233,12 +277,37 @@ class _PlayerState extends State<_Player> {
 
   @override
   Widget build(BuildContext context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: FilledButton.icon(
-            onPressed: _busy ? null : _toggle,
-            icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
-            label: Text(_playing ? 'إيقاف مؤقت' : 'استماع: مشاري العفاسي'),
+        child: Card(
+          margin: const EdgeInsets.all(12),
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Row(
+              spacing: 14,
+              children: [
+                IconButton.filled(
+                  tooltip: _playing ? 'إيقاف مؤقت' : 'تشغيل التلاوة',
+                  iconSize: 32,
+                  style: IconButton.styleFrom(
+                    backgroundColor: darkGreen,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: _busy ? null : _toggle,
+                  icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
+                ),
+                const Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('مشاري العفاسي',
+                          style: TextStyle(fontWeight: FontWeight.bold)),
+                      Text('تلاوة السورة · تحتاج إنترنت',
+                          style: TextStyle(fontSize: 12)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );

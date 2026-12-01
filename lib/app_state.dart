@@ -204,4 +204,11 @@ class AppState extends ChangeNotifier {
     _prefs?.setInt('gold_until', _goldUntil!);
     notifyListeners();
   }
+
+  /// موضع الباب إن كان قد فُتح اليوم، وإلا null.
+  int? todayPosition(int chapter) {
+    final today = _now().toIso8601String().substring(0, 10);
+    final date = _dates[chapter] ?? _prefs?.getString('date_$chapter');
+    return date == today ? positionFor(chapter) : null;
+  }
 }

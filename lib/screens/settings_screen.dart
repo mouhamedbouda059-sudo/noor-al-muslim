@@ -87,7 +87,7 @@ class SettingsScreen extends StatelessWidget {
                 'القرآن: مشروع تنزيل (tanzil.net)، حقوق النشر © 2007-2021، '
                 'رخصة CC BY 3.0، منقول دون تعديل.\n'
                 'الأذكار: حصن المسلم، من ملف asellam/HisnElMuslim.\n'
-                'خط الآيات: Amiri Quran، رخصة OFL.\n'
+                'الخطوط: Tajawal وAmiri وAmiri Quran، رخصة OFL.\n'
                 'التلاوة: مشاري العفاسي عبر Islamic Network.',
               ),
             ],

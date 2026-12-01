@@ -18,11 +18,12 @@ final book = Book.parse(File('assets/hisn.json').readAsStringSync());
 final quran = Quran.parse(File('assets/quran.json').readAsStringSync());
 
 Future<void> openSection(WidgetTester tester, String title) async {
-  await tester.scrollUntilVisible(find.text(title), 200,
+  final target = find.byKey(Key('open_$title'));
+  await tester.scrollUntilVisible(target, 200,
       scrollable: find.byType(Scrollable).first);
-  await tester.ensureVisible(find.text(title));
+  await tester.ensureVisible(target);
   await tester.pumpAndSettle();
-  await tester.tap(find.text(title));
+  await tester.tap(target);
   await tester.pumpAndSettle();
 }
 
@@ -47,6 +48,8 @@ void main() {
     await tester.pump();
     expect(state.count, 2);
 
+    await tester.ensureVisible(find.text('إعادة التصفير'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('إعادة التصفير'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('تصفير'));
@@ -191,6 +194,22 @@ void main() {
     expect(times[1].$2.toUtc().hour, inInclusiveRange(12, 13));
     final hanafi = prayerTimes(18.0858, -15.9785, date, 'mwl', true);
     expect(hanafi[2].$2.isAfter(times[2].$2), isTrue);
+  });
+
+  testWidgets('الرئيسية على هاتف صغير بأكبر خط دون تجاوز', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final state = await makeState();
+    state.setFontScale(AppState.maxScale);
+    await tester.pumpWidget(NoorApp(state: state, book: book, quran: quran));
+    await tester.pumpAndSettle();
+    for (final title in ['أذكار الصباح', 'السبحة الإلكترونية']) {
+      await openSection(tester, title);
+      expect(tester.takeException(), isNull);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
   });
 
   test('مكافأة السبحة الذهبية تنتهي بعد يوم', () async {

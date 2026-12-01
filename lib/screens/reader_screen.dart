@@ -63,6 +63,31 @@ class _ReaderScreenState extends State<ReaderScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Widget _action(
+          String label, String tooltip, IconData icon, VoidCallback onTap) =>
+      Expanded(
+        child: Tooltip(
+          message: tooltip,
+          child: OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.surface,
+              minimumSize: const Size(0, 52),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
+            ),
+            onPressed: onTap,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                spacing: 6,
+                children: [Icon(icon, size: 18), Text(label)],
+              ),
+            ),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final dhikr = items[index];
@@ -107,40 +132,45 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       ),
                       const SizedBox(height: 12),
                       Card(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(28),
+                          side: BorderSide(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .outlineVariant),
+                        ),
                         child: Padding(
-                          padding: const EdgeInsets.all(18),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 20, vertical: 32),
                           child: Text(
                             dhikr.text,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 22, height: 1.9),
+                            style: const TextStyle(
+                                fontFamily: 'Amiri',
+                                fontSize: 25,
+                                height: 2),
                           ),
                         ),
                       ),
+                      const SizedBox(height: 8),
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                        spacing: 8,
                         children: [
-                          IconButton(
-                            tooltip: 'نسخ',
-                            icon: const Icon(Icons.copy),
-                            onPressed: () => _copy(dhikr),
-                          ),
-                          IconButton(
-                            tooltip: 'مشاركة',
-                            icon: const Icon(Icons.share),
-                            onPressed: () => _share(dhikr),
-                          ),
-                          IconButton(
-                            tooltip: favorite
+                          _action('نسخ', 'نسخ', Icons.copy,
+                              () => _copy(dhikr)),
+                          _action('مشاركة', 'مشاركة', Icons.share,
+                              () => _share(dhikr)),
+                          _action(
+                            'المفضلة',
+                            favorite
                                 ? 'إزالة من المفضلة'
                                 : 'إضافة إلى المفضلة',
-                            icon: Icon(favorite
-                                ? Icons.favorite
-                                : Icons.favorite_border),
-                            color: favorite ? gold : null,
-                            onPressed: () => state.toggleFavorite(dhikr.id),
+                            favorite ? Icons.favorite : Icons.favorite_border,
+                            () => state.toggleFavorite(dhikr.id),
                           ),
                         ],
                       ),
+                      const SizedBox(height: 12),
                       Text(
                         'المصدر: ${dhikr.reference}',
                         style: Theme.of(context).textTheme.bodySmall,
@@ -152,12 +182,17 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   padding: const EdgeInsets.all(12),
                   child: Column(
                     children: [
-                      SizedBox(
-                        width: double.infinity,
+                      SizedBox.square(
+                        dimension: 120,
                         child: FilledButton(
                           key: const Key('count_button'),
                           style: FilledButton.styleFrom(
-                            minimumSize: const Size.fromHeight(60),
+                            backgroundColor: darkGreen,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.all(14),
+                            shape: const CircleBorder(
+                              side: BorderSide(color: gold, width: 6),
+                            ),
                           ),
                           onPressed: complete
                               ? null
@@ -165,9 +200,13 @@ class _ReaderScreenState extends State<ReaderScreen> {
                                   HapticFeedback.lightImpact();
                                   state.countDhikr(dhikr);
                                 },
-                          child: Text(complete
-                              ? 'اكتمل ✓'
-                              : 'التكرار: $done / ${dhikr.count}'),
+                          child: FittedBox(
+                            child: Text(
+                              complete ? 'اكتمل ✓' : '$done / ${dhikr.count}',
+                              style: const TextStyle(
+                                  fontSize: 24, fontWeight: FontWeight.bold),
+                            ),
+                          ),
                         ),
                       ),
                       Row(
