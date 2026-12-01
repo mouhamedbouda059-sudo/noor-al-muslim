@@ -208,7 +208,7 @@ void main() {
     for (final title in ['أذكار الصباح', 'السبحة الإلكترونية']) {
       await openSection(tester, title);
       expect(tester.takeException(), isNull);
-      await tester.pageBack();
+      await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
     }
   });

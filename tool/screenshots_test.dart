@@ -60,7 +60,7 @@ void main() {
     Future<void> screen(String title, String name) async {
       await tap(find.byKey(Key('open_$title')));
       await shot(name);
-      await tester.pageBack();
+      await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
     }
 
@@ -71,9 +71,9 @@ void main() {
     await tester.pumpAndSettle();
     await tap(find.text('عدد الآيات: 4'));
     await shot('3_quran');
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     await screen('مواقيت الصلاة', '4_prayer');
     for (var i = 0; i < 12; i++) {
