@@ -56,6 +56,14 @@ jobs:
           fi
           flutter build apk --release "${defines[@]}"
           flutter build appbundle --release "${defines[@]}"
+      - name: Check the APK
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          "$tools/apksigner" verify --verbose "$apk"
+          "$tools/aapt2" dump badging "$apk" | grep -iE "^package|sdkVersion|targetSdk|native-code|application-label:"
+          ls -l "$apk"
+          sha256sum "$apk"
       - name: Sign AAB with the upload key
         if: env.KEYSTORE_BASE64 != ''
         env:
@@ -78,3 +86,29 @@ jobs:
         with:
           name: noor-al-muslim-play-aab
           path: build/app/outputs/bundle/release/app-release.aab
+
+  # رابط تنزيل مباشر للتجربة، يتحدث مع كل بناء ناجح على main.
+  publish:
+    needs: android
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: noor-al-muslim-apk
+      - name: Publish the test release
+        run: |
+          mv app-release.apk noor-al-muslim.apk
+          notes="نسخة تجريبية لأندرويد (7.0 أو أحدث)، بإعلانات تجريبية. احذف النسخة القديمة قبل التثبيت. البناء: $GITHUB_SHA"
+          if gh release view test >/dev/null 2>&1; then
+            gh release upload test noor-al-muslim.apk --clobber
+            gh release edit test --notes "$notes"
+          else
+            gh release create test noor-al-muslim.apk --target "$GITHUB_SHA" \
+              --title "نور المسلم — نسخة تجريبية" --notes "$notes" --latest
+          fi
