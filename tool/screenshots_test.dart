@@ -39,6 +39,7 @@ void main() {
     tester.view.physicalSize = const Size(780, 1688);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
+    // ignore: invalid_use_of_visible_for_testing_member
     SharedPreferences.setMockInitialValues({});
     final state = AppState(await SharedPreferences.getInstance());
     final book = Book.parse(File('assets/hisn.json').readAsStringSync());
