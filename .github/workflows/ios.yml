@@ -1,19 +1,74 @@
-name: iOS build check
+name: iOS TestFlight
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/ios.yml"
+      - "tool/ios_plist.py"
+      - "tool/ios_trigger.txt"
 
 permissions:
   contents: read
 
 jobs:
-  ios:
+  testflight:
     runs-on: macos-latest
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+      ADMOB_IOS_APP_ID: ${{ vars.ADMOB_IOS_APP_ID }}
     steps:
+      - name: Check secrets
+        id: gate
+        run: |
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY_P8" ] || [ -z "$TEAM_ID" ]; then
+            echo "Missing ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 or APPLE_TEAM_ID. Skipping."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
+        if: steps.gate.outputs.ready == 'true'
       - uses: subosito/flutter-action@v2
+        if: steps.gate.outputs.ready == 'true'
         with:
           channel: stable
-      - run: flutter create --platforms=ios --org com.ruyatech --project-name noor_al_muslim .
-      - run: flutter pub get
-      - run: flutter build ios --release --no-codesign
+      - name: Generate iOS project
+        if: steps.gate.outputs.ready == 'true'
+        run: |
+          flutter create --platforms=ios --org com.ruyatech --project-name noor_al_muslim .
+          python3 tool/ios_plist.py
+          flutter pub get
+      - name: Test
+        if: steps.gate.outputs.ready == 'true'
+        run: flutter test
+      - name: Build
+        if: steps.gate.outputs.ready == 'true'
+        run: flutter build ios --release --no-codesign --build-number=${{ github.run_number }}
+      - name: Archive, sign with Apple cloud signing, upload to TestFlight
+        if: steps.gate.outputs.ready == 'true'
+        run: |
+          key="$RUNNER_TEMP/AuthKey.p8"
+          printf '%s' "$ASC_KEY_P8" > "$key"
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+          auth=(-allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/Runner.xcarchive \
+            CODE_SIGNING_ALLOWED=NO archive
+          xcodebuild -exportArchive -archivePath build/Runner.xcarchive \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" "${auth[@]}"
+          rm -f "$key"
