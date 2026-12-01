@@ -63,6 +63,13 @@ class _ReaderScreenState extends State<ReaderScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Widget _step(String label, VoidCallback? onTap) => Flexible(
+        child: TextButton(
+          onPressed: onTap,
+          child: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
+        ),
+      );
+
   Widget _action(
           String label, String tooltip, IconData icon, VoidCallback onTap) =>
       Expanded(
@@ -212,17 +219,13 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          TextButton(
-                            onPressed:
-                                index == 0 ? null : () => _go(index - 1),
-                            child: const Text('السابق'),
-                          ),
-                          TextButton(
-                            onPressed: index == items.length - 1
-                                ? null
-                                : () => _go(index + 1),
-                            child: const Text('التالي'),
-                          ),
+                          _step('السابق',
+                              index == 0 ? null : () => _go(index - 1)),
+                          _step(
+                              'التالي',
+                              index == items.length - 1
+                                  ? null
+                                  : () => _go(index + 1)),
                         ],
                       ),
                     ],

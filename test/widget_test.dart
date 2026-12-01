@@ -48,7 +48,8 @@ void main() {
     await tester.pump();
     expect(state.count, 2);
 
-    await tester.ensureVisible(find.text('إعادة التصفير'));
+    await tester.ensureVisible(
+        find.text('إعادة التصفير', skipOffstage: false));
     await tester.pumpAndSettle();
     await tester.tap(find.text('إعادة التصفير'));
     await tester.pumpAndSettle();
